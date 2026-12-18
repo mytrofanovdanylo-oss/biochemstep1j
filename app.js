@@ -1011,6 +1011,30 @@
   }
 
   // --- Екран 2: Поточне запитання ---
+  // Варіанти відповідей показуються у випадковому порядку. Порядок обирається один раз
+  // для питання в межах гри й зберігається разом з нею, тож після виходу й повернення
+  // варіанти стоять на тих самих місцях. Ключі (A, B, ...) лишаються «внутрішніми»,
+  // тому збережені відповіді та результати не змінюються; літери на екрані — за позицією.
+  const PINNED_LAST_RE = /^\s*(усі|всі|все)\s+(вищ\p{L}*|перелічен\p{L}*|наведен\p{L}*|вказан\p{L}*)|^\s*жодн\p{L}*\s+(з\s+)?(вищ\p{L}*|перелічен\p{L}*|наведен\p{L}*|вказан\p{L}*)|^\s*правильн\p{L}*\s+відповід\p{L}*\s+(відсутн\p{L}*|немає)/iu;
+
+  function getShuffledOptionEntries(session, compositeId, q) {
+    const entries = Object.entries(q.options);
+    if (!session.optionOrder) session.optionOrder = {};
+    let keys = session.optionOrder[compositeId];
+    const valid =
+      Array.isArray(keys) &&
+      keys.length === entries.length &&
+      entries.every(([k]) => keys.includes(k));
+    if (!valid) {
+      const pinned = entries.filter(([, v]) => PINNED_LAST_RE.test(v)).map(([k]) => k);
+      const free = entries.map(([k]) => k).filter((k) => !pinned.includes(k));
+      keys = [...shuffle(free), ...pinned];
+      session.optionOrder[compositeId] = keys;
+      saveActiveSession(session);
+    }
+    return keys.map((k) => [k, q.options[k]]);
+  }
+
   function renderQuestion() {
     if (!activeSession) {
       renderHome();
@@ -1044,9 +1068,10 @@
     const isAnswered = confirmedKey !== undefined || isLocked;
     const chosenKey = isAnswered ? confirmedKey : activeSession.pending[compositeId];
 
-    const optionsEntries = Object.entries(q.options);
+    const optionsEntries = getShuffledOptionEntries(activeSession, compositeId, q);
     const optionsHtml = optionsEntries
-      .map(([key, val]) => {
+      .map(([key, val], pos) => {
+        const label = String.fromCharCode(65 + pos);
         let cls = "option-btn";
         if (isAnswered && reveal) {
           if (key === q.correct) cls += " correct";
@@ -1061,9 +1086,9 @@
             aria-pressed="${key === chosenKey}"
             ${isAnswered ? "disabled" : ""}
           >
-            <strong>${escapeHtml(key)}.</strong>
+            <strong>${label}.</strong>
             ${val ? escapeHtml(val) : ""}
-            ${q.optionImages[key] ? `<img class="option-img" src="${escapeHtml(q.optionImages[key])}" alt="Варіант ${escapeHtml(key)}" loading="lazy" />` : ""}
+            ${q.optionImages[key] ? `<img class="option-img" src="${escapeHtml(q.optionImages[key])}" alt="Варіант ${label}" loading="lazy" />` : ""}
           </button>
         `;
       })

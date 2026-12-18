@@ -689,20 +689,6 @@
         </button>
       </section>
 
-      <section class="card">
-        <button id="btn-start-sim" class="btn btn-primary btn-lg" type="button">
-          🎓 ${SIM_TITLE}
-        </button>
-        <div class="muted">${SIM_TOTAL} питань · розподіл за предметами у відсотках</div>
-        <label class="setting-row sim-setting">
-          <span>
-            <strong>Показувати відповіді під час симуляції</strong>
-            <span class="muted setting-hint">Якщо вимкнено, ви побачите лише результат у кінці</span>
-          </span>
-          <input id="chk-show-answers" type="checkbox" ${showAnswersPref ? "checked" : ""} />
-        </label>
-      </section>
-
       <h2 class="section-title">Оберіть предмет (${SUBJECTS.length}):</h2>
       <section class="subjects-grid">
         ${subjectsHtml}
@@ -898,7 +884,7 @@
         alert("Для цього розділу у базі тестів ще немає запитань.");
         return;
       }
-      shuffled = takeUnique(shuffle(pool));
+      shuffled = shuffle(pool);
     }
     activeSession = {
       mode,
